@@ -6,6 +6,14 @@ export type Device = {
   slug: string;
   name: string;
   manufacturer: string;
+  sources: DeviceSource[];
+};
+
+export type DeviceSource = {
+  id: string;
+  url: string;
+  retrievedAt: string;
+  verificationStatus: 'VERIFIED';
 };
 
 type DeviceList =
@@ -13,6 +21,23 @@ type DeviceList =
   | { status: 'unavailable' };
 
 const LIMIT = 20;
+
+function isSource(value: unknown): value is DeviceSource {
+  if (!value || typeof value !== 'object') return false;
+  const source = value as Record<string, unknown>;
+  if (typeof source.id !== 'string' || source.id.length === 0 ||
+      typeof source.url !== 'string' || source.verificationStatus !== 'VERIFIED' ||
+      typeof source.retrievedAt !== 'string' ||
+      !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(source.retrievedAt)) return false;
+  const date = new Date(source.retrievedAt);
+  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 19) !== source.retrievedAt.slice(0, 19)) return false;
+  try {
+    const url = new URL(source.url);
+    return url.protocol === 'https:' && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}
 
 function isDevice(value: unknown, kind: Device['kind']): value is Device {
   if (!value || typeof value !== 'object') return false;
@@ -22,7 +47,8 @@ function isDevice(value: unknown, kind: Device['kind']): value is Device {
     typeof device.id === 'string' && device.id.length > 0 &&
     typeof device.slug === 'string' && device.slug.length <= 160 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(device.slug) &&
     typeof device.name === 'string' && device.name.length > 0 &&
-    typeof device.manufacturer === 'string' && device.manufacturer.length > 0
+    typeof device.manufacturer === 'string' && device.manufacturer.length > 0 &&
+    Array.isArray(device.sources) && device.sources.length > 0 && device.sources.every(isSource)
   );
 }
 
