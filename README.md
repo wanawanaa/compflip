@@ -28,6 +28,12 @@ docker compose -f docker-compose.dev.yml ps
 
 Страницы: <http://localhost:3000/ru> и <http://localhost:3000/en>. Остановка: `docker compose -f docker-compose.dev.yml down`. Тома сохраняются. Инициализация PostgreSQL действует только на новых томах; уже существующие данные и права не заменяются. Dev Compose не подходит для production.
 
-С главной доступны каталоги GPU и CPU; они получают опубликованные модели из внутреннего catalog-service и пока пусты. Таблицы сравнения характеристик ещё не реализованы.
+С главной доступны каталоги GPU и CPU; они получают опубликованные модели из внутреннего catalog-service. Новая база изначально пуста. Для небольшой вручную проверенной подборки выполните после миграций:
+
+```sh
+docker compose -f docker-compose.dev.yml exec -T postgres sh -c 'PGPASSWORD="$CATALOG_DB_PASSWORD" psql -h 127.0.0.1 -U catalog_service -d catalog -v ON_ERROR_STOP=1' < services/catalog-service/curation/2026-12-08-initial-models.sql
+```
+
+Подборка содержит только названия, производителей и ссылки на проверенные страницы; характеристики и таблицы сравнения ещё не реализованы. Повторный запуск пропускает существующие модели без изменения их данных и статусов. Он не запускается автоматически и предназначен для локальной базы разработки.
 
 Документы: [архитектура](docs/ARCHITECTURE.md), [развёртывание](docs/DEPLOYMENT.md), [оставшиеся задачи](docs/ROADMAP.md).

@@ -63,7 +63,7 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
       <main id="main" className="catalog">
         <Link href={`/${locale}`} className="back-link">← {ru ? 'На главную' : 'Home'}</Link>
         <h1>{title}</h1>
-        <p>{ru ? 'Здесь появятся модели с проверенными источниками. Сравнение характеристик находится в разработке.' : 'Models with verified sources will appear here. Specification comparison is in development.'}</p>
+        <p>{ru ? 'Модели с проверенными источниками. Сравнение характеристик находится в разработке.' : 'Models with verified sources. Specification comparison is in development.'}</p>
         {result.status === 'unavailable' ? (
           <div className="card catalog-message" role="status"><h2>{ru ? 'Каталог временно недоступен' : 'Catalog temporarily unavailable'}</h2><p>{ru ? 'Не удалось получить данные. Попробуйте позже.' : 'Could not retrieve data. Please try again later.'}</p></div>
         ) : result.total === 0 ? (
@@ -71,7 +71,19 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
         ) : (
           <>
             {result.items.length === 0 ? <p>{ru ? 'На этой странице нет моделей.' : 'There are no models on this page.'}</p> : (
-              <ul className="device-list">{result.items.map((device) => <li className="card" key={device.id}><h2>{device.name}</h2><p>{device.manufacturer}</p></li>)}</ul>
+              <ul className="device-list">{result.items.map((device) => (
+                <li className="card" key={device.id}>
+                  <h2>{device.name}</h2><p>{device.manufacturer}</p>
+                  <p>{ru ? 'Источники информации:' : 'Information sources:'}</p>
+                  <ul>{device.sources.map((source) => (
+                    <li key={source.id}>
+                      <a href={source.url}>{new URL(source.url).hostname}</a>
+                      {' · '}{ru ? 'получено' : 'retrieved'}{' '}
+                      <time dateTime={source.retrievedAt}>{new Intl.DateTimeFormat(ru ? 'ru-RU' : 'en-US', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(source.retrievedAt))}</time>
+                    </li>
+                  ))}</ul>
+                </li>
+              ))}</ul>
             )}
             <nav className="pagination" aria-label={ru ? 'Страницы каталога' : 'Catalog pages'}>
               {page > 2 && <Link href={path}>{ru ? 'Первая страница' : 'First page'}</Link>}

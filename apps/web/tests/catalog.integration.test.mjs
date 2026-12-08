@@ -48,8 +48,15 @@ test('localized catalog navigation, empty, unavailable and paginated states', { 
       }
       const page = Number(url.searchParams.get('page'));
       const kind = url.searchParams.get('kind');
-      const items = mode === 'populated'
-        ? [{ id: `test-${kind}-${page}`, kind, slug: `test-${kind.toLowerCase()}-${page}`, name: `Test fixture ${kind} page ${page}`, manufacturer: 'Test fixture manufacturer' }]
+      const source = (id, url, retrievedAt = '2026-12-08T12:00:00.000Z', verificationStatus = 'VERIFIED') => ({ id, url, retrievedAt, verificationStatus });
+      const sources = mode === 'unsafe-url' ? [source('unsafe', 'javascript:alert(1)')]
+        : mode === 'http-url' ? [source('insecure', 'http://example.test/')]
+        : mode === 'credentials-url' ? [source('credentials', 'https://user:pass@example.test/')]
+        : mode === 'bad-date' ? [source('date', 'https://example.test/', '2026-02-30T12:00:00.000Z')]
+        : mode === 'unverified' ? [source('unverified', 'https://example.test/', undefined, 'PENDING')]
+        : [source('one', 'https://example.test/first'), source('two', 'https://second.example.test/specs', '2026-12-07T12:00:00.000Z')];
+      const items = mode !== 'empty' && mode !== 'error'
+        ? [{ id: `test-${kind}-${page}`, kind, slug: `test-${kind.toLowerCase()}-${page}`, name: `Test fixture ${kind} page ${page}`, manufacturer: 'Test fixture manufacturer', sources }]
         : [];
       response.writeHead(200, { 'content-type': 'application/json' });
       response.end(JSON.stringify({ items, page, limit: 20, total: mode === 'populated' ? 21 : 0 }));
@@ -114,12 +121,26 @@ test('localized catalog navigation, empty, unavailable and paginated states', { 
       const first = await get('/en/cpu');
       assert.equal(first.status, 200);
       assert.ok(first.html.includes('Test fixture CPU page 1'));
+      assert.match(first.html, /href="https:\/\/example\.test\/first"/);
+      assert.match(first.html, /href="https:\/\/second\.example\.test\/specs"/);
+      assert.ok(first.html.includes('December 8, 2026'));
+      assert.ok(first.html.includes('December 7, 2026'));
+      const russian = await get('/ru/cpu');
+      assert.ok(russian.html.includes('8 декабря 2026'));
       assert.match(first.html, /href="\/en\/cpu\?page=2"/);
       const second = await get('/en/cpu?page=2');
       assert.equal(second.status, 200);
       assert.ok(second.html.includes('Test fixture CPU page 2'));
       assert.match(second.html, /href="\/en\/cpu"/);
       assert.ok(requests.some((url) => url.searchParams.get('kind') === 'CPU' && url.searchParams.get('page') === '2'));
+    });
+    await t.test('rejects invalid or unverified sources instead of rendering unsafe links', async () => {
+      for (const invalid of ['unsafe-url', 'http-url', 'credentials-url', 'bad-date', 'unverified']) {
+        mode = invalid;
+        const { html } = await get('/en/gpu');
+        assert.ok(html.includes('Catalog temporarily unavailable'), invalid);
+        assert.ok(!html.includes('Test fixture GPU page 1'), invalid);
+      }
     });
     await t.test('unknown catalog and locale return 404', async () => {
       assert.equal((await get('/ru/unknown')).status, 404);
