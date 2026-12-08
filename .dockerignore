@@ -1,0 +1,11 @@
+.git
+**/node_modules
+**/.next
+**/dist
+**/src/generated/prisma
+**/.env
+**/.env.*
+!**/.env.example
+**/.pnpm-store
+**/__pycache__
+**/*.pyc

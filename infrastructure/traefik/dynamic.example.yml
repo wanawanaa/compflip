@@ -1,0 +1,14 @@
+# Copy into the protected production configuration directory, then edit domains.
+http:
+  routers:
+    compflip:
+      entryPoints: [websecure]
+      rule: Host(`app.peftihome.com`)
+      service: web
+      tls:
+        certResolver: letsencrypt
+  services:
+    web:
+      loadBalancer:
+        servers:
+          - url: http://web:3000

@@ -1,0 +1,11 @@
+# Import worker
+
+Процесс содержит заготовку очереди BullMQ `catalog-import`. Он не ставит и не обрабатывает задания и не обращается к внешним источникам: импорт будет реализован отдельным этапом после проверки разрешений и источников.
+
+Переменные окружения: `PORT` (по умолчанию `3000`), `REDIS_URL`, `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`. Локальные значения для сети Compose — `redis://redis:6379`, `http://garage:3900`, регион `garage`; для бакета и ключа необходима отдельная инициализация Garage. Не публикуйте worker в интернет. Секреты передавайте вне Git.
+
+`GET /health` проверяет только жизнеспособность HTTP-процесса. `GET /ready` проверяет Redis командой PING, HTTP-транспорт S3 и доступ к настроенному бакету подписанным запросом `HeadBucket`. Возвращается HTTP 200, только если все три проверки прошли; иначе HTTP 503 с соответствующими состояниями `not_configured` или `unavailable`. Проверка HEAD не подтверждает возможность записи объектов. Поле `imports` всегда равно `disabled`.
+
+Для Docker Compose worker требуется внутренняя сеть с Redis и Garage, без публикации их портов. BullMQ требует Redis с `maxmemory-policy noeviction`. До проверки готовности и реального импорта необходимо инициализировать Garage, создать бакет и ключ с нужными правами; учётные данные хранить локально в исключённом из Git файле с правами доступа 0600, на production — в отдельном хранилище секретов.
+
+Пример однократной инициализации **нового пустого** локального Garage v2.1 по [документации Garage](https://garagehq.deuxfleurs.fr/documentation/quick-start/#using-the-cli): после запуска контейнера выполнить через `docker compose -f docker-compose.dev.yml exec garage /garage` команды `status`, `layout assign -z dc1 -c 1G <node-id>` (ID узла берётся из `status`), `layout apply --version 1`, `bucket create compflip`, `key create compflip-worker`, `bucket allow --read --write compflip --key compflip-worker`. Вывод `key create` содержит секрет: не публиковать его и сохранить значения в локальные переменные `S3_ACCESS_KEY_ID` и `S3_SECRET_ACCESS_KEY`; затем пересоздать worker с этими переменными. Эти команды не предназначены для повторного применения к существующему production-хранилищу.
