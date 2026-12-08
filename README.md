@@ -28,4 +28,6 @@ docker compose -f docker-compose.dev.yml ps
 
 Страницы: <http://localhost:3000/ru> и <http://localhost:3000/en>. Остановка: `docker compose -f docker-compose.dev.yml down`. Тома сохраняются. Инициализация PostgreSQL действует только на новых томах; уже существующие данные и права не заменяются. Dev Compose не подходит для production.
 
+С главной доступны каталоги GPU и CPU; они получают опубликованные модели из внутреннего catalog-service и пока пусты. Таблицы сравнения характеристик ещё не реализованы.
+
 Документы: [архитектура](docs/ARCHITECTURE.md), [развёртывание](docs/DEPLOYMENT.md), [оставшиеся задачи](docs/ROADMAP.md).

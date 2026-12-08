@@ -13,3 +13,16 @@ body { background:var(--bg); color:var(--ink); font-family:Arial,sans-serif; mar
   :root:not([data-theme]) .theme-moon { display:none; }
 }
 a:focus-visible { outline:2px solid #526cf5; outline-offset:4px; border-radius:2px; }
+.card-link { display:block; text-decoration:none; transition:border-color .15s, transform .15s; }
+.card-link:hover { border-color:#526cf5; transform:translateY(-2px); }
+.card-link small { color:#526cf5; font-weight:700; }
+.catalog { padding-top:72px; }
+.catalog h1 { font-size:clamp(36px,6vw,60px); }
+.catalog > p { max-width:750px; }
+.back-link { font-size:15px; }
+.catalog-message { margin-top:32px; }
+.catalog-message h2, .device-list h2 { font-size:20px; margin:0; }
+.catalog-message p, .device-list p { font-size:15px; margin-bottom:0; }
+.device-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); gap:16px; list-style:none; padding:0; margin:32px 0 0; }
+.pagination { margin-top:24px; flex-wrap:wrap; }
+.pagination span { color:var(--muted); }
