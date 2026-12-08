@@ -1,0 +1,15 @@
+node_modules
+.next
+dist
+coverage
+.env
+.env.*
+!.env.example
+*.tsbuildinfo
+.DS_Store
+
+.pnpm-store/
+**/src/generated/prisma/
+
+__pycache__/
+*.py[cod]
