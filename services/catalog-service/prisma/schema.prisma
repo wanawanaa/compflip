@@ -7,3 +7,55 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+enum DeviceKind {
+  GPU
+  CPU
+}
+
+enum PublicationStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum VerificationStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+model Device {
+  id           String            @id @default(uuid()) @db.Uuid
+  kind         DeviceKind
+  slug         String
+  name         String
+  manufacturer String
+  status       PublicationStatus @default(DRAFT)
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+  sources      DeviceSource[]
+
+  @@unique([kind, slug])
+  @@index([kind, status, name])
+  @@index([manufacturer])
+}
+
+model Source {
+  id                 String             @id @default(uuid()) @db.Uuid
+  url                String
+  retrievedAt        DateTime
+  verificationStatus VerificationStatus @default(PENDING)
+  devices            DeviceSource[]
+
+  @@index([verificationStatus])
+}
+
+model DeviceSource {
+  deviceId String @db.Uuid
+  sourceId String @db.Uuid
+  device   Device @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  source   Source @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+
+  @@id([deviceId, sourceId])
+  @@index([sourceId])
+}

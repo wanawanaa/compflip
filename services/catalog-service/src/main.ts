@@ -2,16 +2,10 @@ import 'reflect-metadata';
 import { Controller, Get, Injectable, Module, OnApplicationShutdown, ServiceUnavailableException } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient } from './generated/prisma/client';
+import { prisma } from './database';
+import { DevicesController } from './devices.controller';
 
 const service = 'catalog-service';
-const url = process.env.DATABASE_URL;
-const prisma = url ? new PrismaClient({ adapter: new PrismaPg({
-  connectionString: url,
-  connectionTimeoutMillis: 3000,
-  query_timeout: 3000,
-}) }) : undefined;
 
 @Controller()
 class HealthController {
@@ -30,7 +24,7 @@ class HealthController {
 class DatabaseLifecycle implements OnApplicationShutdown {
   async onApplicationShutdown() { await prisma?.$disconnect(); }
 }
-@Module({ controllers: [HealthController], providers: [DatabaseLifecycle] }) class AppModule {}
+@Module({ controllers: [HealthController, DevicesController], providers: [DatabaseLifecycle] }) class AppModule {}
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   const config = new DocumentBuilder().setTitle(service).setVersion('0.1').build();
