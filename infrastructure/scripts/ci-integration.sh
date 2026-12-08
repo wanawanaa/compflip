@@ -13,6 +13,7 @@ retry() {
 # Every run uses the disposable CI stack, including its databases and volumes.
 "${compose[@]}" exec -T catalog pnpm --filter @compflip/catalog-service db:migrate
 "${compose[@]}" exec -T benchmark pnpm --filter @compflip/benchmark-service db:migrate
+bash infrastructure/scripts/test-catalog-integration.sh
 for service in catalog benchmark; do
   retry "${compose[@]}" exec -T "$service" node -e '
     fetch("http://127.0.0.1:3000/ready")
